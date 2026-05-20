@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chess AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- TOP NAV -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="brand-icon">♛</span>
+    <span class="brand-name">ChessAI</span>
+  </div>
+  <div class="nav-center">
+    <span class="nav-tag" id="modeLabel">You vs AI</span>
+  </div>
+  <div class="nav-right">
+    <!-- BLIND MODE TOGGLE -->
+    <button class="blind-toggle" id="blindToggle" onclick="toggleBlindMode()" title="Blind Chess Mode">
+      <span class="blind-icon" id="blindIcon">👁️</span>
+      <span class="blind-label" id="blindLabel">Blind Mode</span>
+    </button>
+    <div class="player-chip">
+      <span class="chip-dot white-dot"></span>
+      <span id="nav-rating-val">1200</span>
+    </div>
+  </div>
+</nav>
+
+<!-- BLIND MODE BANNER -->
+<div class="blind-banner" id="blindBanner">
+  <div class="blind-banner-inner">
+    <span class="blind-banner-icon">🧠</span>
+    <div class="blind-banner-text">
+      <strong>BLIND CHESS MODE ACTIVE</strong>
+      <span>Type moves in notation (e.g. e2e4) — visualize the board in your mind!</span>
+    </div>
+    <span class="blind-banner-icon">♟</span>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="main-layout">
+
+  <!-- LEFT PANEL -->
+  <aside class="left-panel">
+
+    <!-- GAME MODE -->
+    <div class="panel-card">
+      <h3 class="panel-title">GAME MODE</h3>
+      <div class="mode-grid">
+        <button class="mode-btn active" data-mode="human_vs_ai" onclick="setMode(this)">
+          <span class="mode-icon">🧑‍💻</span>
+          <div class="mode-text">
+            <span class="mode-label">You vs AI</span>
+            <span class="mode-desc">Play against the engine</span>
+          </div>
+        </button>
+        <button class="mode-btn" data-mode="ai_vs_ai" onclick="setMode(this)">
+          <span class="mode-icon">🤖</span>
+          <div class="mode-text">
+            <span class="mode-label">AI vs AI</span>
+            <span class="mode-desc">Watch two AIs battle</span>
+          </div>
+        </button>
+        <button class="mode-btn" data-mode="human_vs_human" onclick="setMode(this)">
+          <span class="mode-icon">👥</span>
+          <div class="mode-text">
+            <span class="mode-label">Human vs Human</span>
+            <span class="mode-desc">Pass &amp; play locally</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- DIFFICULTY -->
+    <div class="panel-card">
+      <h3 class="panel-title">AI DIFFICULTY</h3>
+      <div class="difficulty-grid">
+        <button class="diff-btn" data-value="800" onclick="setDifficulty(this)">
+          <span class="diff-icon">🐣</span>
+          <span class="diff-label">Beginner</span>
+          <span class="diff-elo">800</span>
+        </button>
+        <button class="diff-btn active" data-value="1200" onclick="setDifficulty(this)">
+          <span class="diff-icon">⚔️</span>
+          <span class="diff-label">Intermediate</span>
+          <span class="diff-elo">1200</span>
+        </button>
+        <button class="diff-btn" data-value="1800" onclick="setDifficulty(this)">
+          <span class="diff-icon">🧠</span>
+          <span class="diff-label">Advanced</span>
+          <span class="diff-elo">1800</span>
+        </button>
+        <button class="diff-btn" data-value="2400" onclick="setDifficulty(this)">
+          <span class="diff-icon">👑</span>
+          <span class="diff-label">Grandmaster</span>
+          <span class="diff-elo">2400</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="panel-card">
+      <h3 class="panel-title">ACTIONS</h3>
+      <div class="actions-stack">
+        <button class="action-btn primary" onclick="newGame()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          New Game
+        </button>
+        <button class="action-btn secondary" onclick="undoMove()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          Undo Move
+        </button>
+        <button class="action-btn ghost" onclick="flipBoard()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4 4 4"/><path d="M17 8v12m0 0 4-4m-4 4-4-4"/></svg>
+          Flip Board
+        </button>
+      </div>
+    </div>
+
+    <!-- BLIND MODE HELP (shown only in blind mode) -->
+    <div class="panel-card blind-help-card" id="blindHelpCard">
+      <h3 class="panel-title">♟ BLIND MODE HELP</h3>
+      <div class="blind-help-content">
+        <p class="blind-help-title">How to enter moves:</p>
+        <div class="blind-notation-example">
+          <span class="notation-chip">e2e4</span>
+          <span class="notation-arrow">→</span>
+          <span class="notation-desc">e2 to e4</span>
+        </div>
+        <div class="blind-notation-example">
+          <span class="notation-chip">g1f3</span>
+          <span class="notation-arrow">→</span>
+          <span class="notation-desc">Knight to f3</span>
+        </div>
+        <div class="blind-notation-example">
+          <span class="notation-chip">e1g1</span>
+          <span class="notation-arrow">→</span>
+          <span class="notation-desc">Castle kingside</span>
+        </div>
+        <div class="blind-divider"></div>
+        <p class="blind-help-title">Board reference:</p>
+        <div class="blind-board-ref">
+          <div class="ref-files">a b c d e f g h</div>
+          <div class="ref-ranks">
+            <span>8 ♜♞♝♛♚♝♞♜</span>
+            <span>7 ♟♟♟♟♟♟♟♟</span>
+            <span>6 · · · · · · · ·</span>
+            <span>5 · · · · · · · ·</span>
+            <span>4 · · · · · · · ·</span>
+            <span>3 · · · · · · · ·</span>
+            <span>2 ♙♙♙♙♙♙♙♙</span>
+            <span>1 ♖♘♗♕♔♗♘♖</span>
+          </div>
+        </div>
+        <div class="blind-divider"></div>
+        <p class="blind-tip">💡 Press <kbd>Enter</kbd> or click Send to submit your move</p>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- CENTER BOARD -->
+  <div class="board-area">
+
+    <div class="player-bar" id="black-bar">
+      <div class="player-avatar black-avatar">♚</div>
+      <div class="player-info">
+        <span class="player-name" id="black-name">AI Engine</span>
+        <span class="player-elo" id="black-elo">1200</span>
+      </div>
+      <div class="captured-pieces" id="captured-by-white"></div>
+      <div class="player-clock" id="black-clock">—</div>
+    </div>
+
+    <!-- BOARD WRAPPER -->
+    <div class="board-container" id="boardContainer">
+      <div class="coord-files" id="coordFiles">
+        <span>a</span><span>b</span><span>c</span><span>d</span>
+        <span>e</span><span>f</span><span>g</span><span>h</span>
+      </div>
+      <div class="coord-ranks" id="coordRanks">
+        <span>8</span><span>7</span><span>6</span><span>5</span>
+        <span>4</span><span>3</span><span>2</span><span>1</span>
+      </div>
+
+      <!-- NORMAL BOARD -->
+      <div id="board"></div>
+
+      <!-- BLIND MODE OVERLAY — covers the board -->
+      <div class="blind-overlay" id="blindOverlay">
+        <div class="blind-overlay-content">
+          <div class="blind-eye-icon">🧠</div>
+          <p class="blind-overlay-title">BLIND CHESS</p>
+          <p class="blind-overlay-sub">Visualize the board in your mind</p>
+          <p class="blind-overlay-sub" id="blindTurnIndicator">White to move</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLIND MODE INPUT BAR -->
+    <div class="blind-input-bar" id="blindInputBar">
+      <div class="blind-input-wrapper">
+        <span class="blind-input-prefix">▶</span>
+        <input
+          type="text"
+          id="blindMoveInput"
+          class="blind-move-input"
+          placeholder="Type move (e.g. e2e4)..."
+          maxlength="4"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <button class="blind-send-btn" onclick="submitBlindMove()">
+          Send
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="blind-feedback" id="blindFeedback">Enter your move in notation format</div>
+    </div>
+
+    <div class="player-bar" id="white-bar">
+      <div class="player-avatar white-avatar">♔</div>
+      <div class="player-info">
+        <span class="player-name" id="white-name">You</span>
+        <span class="player-elo" id="white-elo">1200</span>
+      </div>
+      <div class="captured-pieces" id="captured-by-black"></div>
+      <div class="player-clock" id="white-clock">—</div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right-panel">
+
+    <div class="panel-card moves-card">
+      <div class="moves-header">
+        <h3 class="panel-title">MOVE HISTORY</h3>
+        <span class="move-counter" id="moveCounter">0 moves</span>
+      </div>
+      <div class="moves-list" id="moves"></div>
+    </div>
+
+    <div class="panel-card">
+      <h3 class="panel-title">STATUS</h3>
+      <div class="status-area">
+        <div class="status-indicator">
+          <div class="status-dot status-ok"></div>
+          <span id="statusText">Loading…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BLIND MODE LOG (shown only in blind mode) -->
+    <div class="panel-card blind-log-card" id="blindLogCard">
+      <h3 class="panel-title">🧠 BLIND LOG</h3>
+      <div class="blind-log-list" id="blindLog">
+        <div class="blind-log-entry system">Blind Chess Mode started. Good luck!</div>
+      </div>
+    </div>
+
+    <div class="panel-card eval-card">
+      <h3 class="panel-title">EVALUATION</h3>
+      <div class="eval-wrapper">
+        <div class="eval-bar-wrap">
+          <div class="eval-side-label">Black</div>
+          <div id="evalBar"><div id="evalFill"></div></div>
+          <div class="eval-side-label">White</div>
+        </div>
+        <div class="eval-score-wrap">
+          <span class="eval-score-label">Score</span>
+          <span class="eval-score" id="evalScore">+0.0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card" id="legendCard">
+      <h3 class="panel-title">LEGEND</h3>
+      <div class="legend-grid">
+        <div class="legend-item"><div class="legend-sq light"></div><span>Light square</span></div>
+        <div class="legend-item"><div class="legend-sq dark"></div><span>Dark square</span></div>
+        <div class="legend-item"><div class="legend-sq selected"></div><span>Selected</span></div>
+        <div class="legend-item"><div class="legend-sq last-move"></div><span>Last move</span></div>
+        <div class="legend-item"><div class="legend-sq check"></div><span>In check</span></div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+
+<!-- GAME OVER MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon" id="modalIcon">♛</div>
+    <h2 class="modal-title" id="modalTitle">Game Over</h2>
+    <p class="modal-subtitle" id="modalSubtitle">White wins by checkmate!</p>
+    <div class="modal-actions">
+      <button class="action-btn primary" onclick="newGame(); closeModal()">Play Again</button>
+      <button class="action-btn ghost" onclick="closeModal()">Review Game</button>
+    </div>
+  </div>
+</div>
+
+<!-- THINKING OVERLAY -->
+<div class="thinking-overlay" id="thinkingOverlay">
+  <div class="thinking-dots"><span></span><span></span><span></span></div>
+  <span class="thinking-label">AI is thinking…</span>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>
